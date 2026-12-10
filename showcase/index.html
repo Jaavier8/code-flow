@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flujos de código · code-flow</title>
+<style>
+:root{--bg:#f7f7f5;--panel:#fff;--ink:#1b1d21;--muted:#6b7079;--line:#e4e4e0;--acc:#2f6fdc}
+@media (prefers-color-scheme:dark){:root{--bg:#131416;--panel:#1a1b1e;--ink:#e6e6e3;--muted:#8e939b;--line:#2a2c30;--acc:#6c9cff}}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Segoe UI Variable","Segoe UI",system-ui,-apple-system,sans-serif}
+main{max-width:860px;margin:0 auto;padding:40px 20px}
+h1{font-size:20px;margin:0 0 4px}
+p.sub{color:var(--muted);margin:0 0 24px}
+.card{display:flex;flex-direction:column;gap:2px;padding:14px 16px;margin-bottom:8px;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:inherit;text-decoration:none}
+.card:hover{border-color:var(--acc)}
+.card span{color:var(--muted)}
+.card small{color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Flujos de código</h1>
+  <p class="sub">5 flujos generados con code-flow</p>
+  <a class="card" href="realworld-crear-articulo.html"><b>RealWorld (Express + Prisma) · Crear un artículo</b><span>¿Por dónde pasa POST /api/articles hasta que el artículo queda guardado?</span><small>11 pasos · 2026-12-10</small></a>
+<a class="card" href="petclinic-buscar-propietarios.html"><b>Spring PetClinic · Buscar propietarios</b><span>¿Qué pasa cuando busco propietarios por apellido en PetClinic?</span><small>12 pasos · 2026-12-10</small></a>
+<a class="card" href="juiceshop-login-sqli.html"><b>OWASP Juice Shop · Login (y su inyección SQL)</b><span>¿Cómo funciona el login de Juice Shop y dónde está la vulnerabilidad?</span><small>9 pasos · 2026-12-10</small></a>
+<a class="card" href="juiceshop-foco-authorize.html"><b>OWASP Juice Shop · Foco: ¿quién puede emitir tokens de sesión?</b><span>¿Desde qué endpoints se llega a security.authorize() y qué hace después?</span><small>Foco · 18 pasos · 2026-12-10</small></a>
+<a class="card" href="flask-publicar-post.html"><b>Flask (tutorial Flaskr) · Publicar un post</b><span>¿Qué ocurre cuando un usuario publica un post en la app del tutorial de Flask?</span><small>10 pasos · 2026-12-10</small></a>
+</main>
+</body>
+</html>

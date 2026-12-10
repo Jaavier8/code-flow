@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foco: verifyToken · code-flow</title>
+<style>
+:root{
+  --bg:#f7f7f5;--panel:#ffffff;--ink:#1b1d21;--muted:#6b7079;--line:#e4e4e0;--hover:#f0f0ec;
+  --sel:#e8eefc;--sel-ink:#1d3d99;--code-bg:#fbfbfa;--hl:#fff4c2;--hl-bar:#e0a800;--gutter:#a3a7ae;
+  --note-bg:#eef4ff;--note-bar:#2f6fdc;--add:#e6f6ea;--add-ink:#1b6b34;--del:#fdecec;--del-ink:#a12b2b;--chg:#d9480f;
+  --k-entry:#1f8a4c;--k-call:#2f6fdc;--k-framework:#7a7f87;--k-branch:#c27c0e;--k-async:#8a4fd1;
+  --k-inferred:#8d939b;--k-db:#0f8b8d;--k-external:#5b6573;--k-error:#cc3a3a;
+  --t-kw:#a3248f;--t-str:#2d7d2d;--t-com:#8a8f96;--t-num:#b05a00;--t-dec:#0f6fa8;--t-type:#1d5fb8;
+  --mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace;
+  --sans:"Segoe UI Variable","Segoe UI",system-ui,-apple-system,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#131416;--panel:#1a1b1e;--ink:#e6e6e3;--muted:#8e939b;--line:#2a2c30;--hover:#222428;
+  --sel:#1f2a44;--sel-ink:#a9c1ff;--code-bg:#16171a;--hl:#3a3216;--hl-bar:#e0a800;--gutter:#5d626a;
+  --note-bg:#1c2740;--note-bar:#6c9cff;--add:#15301f;--add-ink:#8fd6a5;--del:#3a1b1b;--del-ink:#ff9b9b;--chg:#ff8a4c;
+  --k-entry:#47c37c;--k-call:#6c9cff;--k-framework:#9aa0a8;--k-branch:#e8a33a;--k-async:#b18af0;
+  --k-inferred:#8d939b;--k-db:#3fc1c3;--k-external:#8d97a5;--k-error:#ff6b6b;
+  --t-kw:#e08ad4;--t-str:#8fd18f;--t-com:#6f757d;--t-num:#f0a65c;--t-dec:#6cc2f0;--t-type:#8cb4ff;
+}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--sans);display:flex;flex-direction:column}
+header{padding:14px 20px 12px;border-bottom:1px solid var(--line);background:var(--panel);display:flex;gap:20px;align-items:flex-start}
+header .t{flex:1;min-width:0}
+header h1{font-size:17px;margin:0 0 2px;font-weight:650;letter-spacing:-.01em}
+header .q{color:var(--muted);font-size:13px}
+header .sum{margin-top:6px;font-size:13px;max-width:95ch;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+header .sum.open{display:block}
+.sec{font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:12px 14px 4px}
+.foc{display:inline-block;font-size:10.5px;font-weight:650;color:var(--sel-ink);background:var(--sel);border-radius:999px;padding:0 7px;margin-left:6px;line-height:17px;vertical-align:1px}
+.d-head,.ctabs,.next{flex-shrink:0}
+.banner{margin-top:8px;font-size:12.5px;color:var(--chg);font-weight:550}
+.tools{display:flex;gap:6px;align-items:center;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;max-width:520px}
+button,.btn,select{font:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;padding:5px 10px;cursor:pointer;text-decoration:none;white-space:nowrap}
+button:hover,.btn:hover{background:var(--hover)}
+button[aria-pressed=true]{background:var(--sel);color:var(--sel-ink);border-color:transparent}
+button:disabled{opacity:.4;cursor:default}
+input[type=search]{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:5px 10px;width:200px}
+.tour{display:flex;align-items:center;gap:6px}
+.tour span{font-size:12px;color:var(--muted);min-width:76px;text-align:center}
+main{flex:1;display:flex;min-height:0}
+#side{width:var(--tw,40%);min-width:260px;display:flex;flex-direction:column;background:var(--panel)}
+.tabs{display:flex;gap:4px;padding:8px 12px 0}
+.tabs button{border:none;border-radius:6px 6px 0 0;background:transparent;color:var(--muted)}
+.tabs button[aria-selected=true]{color:var(--ink);background:var(--bg);font-weight:600}
+#tree{flex:1;overflow:auto;padding:4px 0 40px;border-top:1px solid var(--line)}
+#split{width:5px;cursor:col-resize;background:var(--line);flex-shrink:0}
+#split:hover{background:var(--k-call)}
+#detail{flex:1;min-width:0;overflow:auto;display:flex;flex-direction:column}
+ul{list-style:none;margin:0;padding:0}
+li>ul{margin-left:17px;border-left:1px solid var(--line)}
+.row{display:flex;align-items:flex-start;gap:6px;padding:4px 12px 4px 8px;cursor:pointer;border-radius:5px;margin:0 6px}
+.row:hover{background:var(--hover)}
+.row.sel{background:var(--sel);color:var(--sel-ink)}
+.row.dim{opacity:.35}
+.chev{width:14px;flex-shrink:0;color:var(--muted);font-size:10px;line-height:20px;text-align:center;user-select:none}
+.dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:6px;display:inline-block}
+.rt{min-width:0;flex:1}
+.rt .name{font-weight:550}
+.loc{color:var(--muted);font:11.5px var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.br{display:inline-block;font-size:11px;font-weight:600;color:var(--k-branch);border:1px solid color-mix(in srgb,var(--k-branch) 40%,transparent);border-radius:999px;padding:0 7px;margin:0 0 2px;line-height:17px}
+.chg{display:inline-block;font-size:10.5px;font-weight:650;color:var(--chg);border:1px solid color-mix(in srgb,var(--chg) 45%,transparent);border-radius:999px;padding:0 6px;margin-left:6px;line-height:16px;vertical-align:1px}
+.refrow .name{font-style:italic;color:var(--muted);font-weight:450}
+.kind{font-size:10.5px;font-weight:650;text-transform:uppercase;letter-spacing:.05em}
+.files a{display:flex;justify-content:space-between;gap:10px;padding:6px 14px;margin:0 6px;border-radius:5px;cursor:pointer;color:inherit;text-decoration:none;font:12.5px var(--mono)}
+.files a:hover{background:var(--hover)}
+.files a b{font-family:var(--sans);font-weight:600;color:var(--muted)}
+.d-head{padding:16px 22px 12px;border-bottom:1px solid var(--line);background:var(--panel)}
+.crumbs{font-size:12px;color:var(--muted);margin-bottom:6px}
+.crumbs a{color:inherit;text-decoration:none;cursor:pointer}
+.crumbs a:hover{color:var(--ink);text-decoration:underline}
+.d-head h2{margin:0;font-size:18px;font-weight:650;letter-spacing:-.01em;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.meta{margin-top:6px;font:12.5px var(--mono);color:var(--muted);display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.d-sum{margin-top:10px;max-width:85ch}
+.io{margin-top:8px;display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px}
+.io b{color:var(--muted);font-weight:600;margin-right:4px}
+.io code{font:12px var(--mono)}
+.d-notes{margin-top:8px;max-width:85ch;font-size:13px;color:var(--muted);border-left:3px solid var(--line);padding-left:10px}
+.d-actions{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.warn{font-size:12px;color:var(--chg)}
+.ctabs{display:flex;gap:4px;padding:8px 22px 0;background:var(--panel);border-bottom:1px solid var(--line)}
+.ctabs button{border:none;border-radius:6px 6px 0 0;background:transparent;color:var(--muted)}
+.ctabs button[aria-selected=true]{color:var(--ink);background:var(--code-bg);font-weight:600}
+.code{flex:1 0 auto;min-height:260px;max-height:72vh;background:var(--code-bg);font:12.5px/1.6 var(--mono);font-variant-ligatures:none;tab-size:4;overflow:auto;padding:10px 0}
+.code table{border-collapse:collapse;min-width:100%}
+.code td{padding:0;vertical-align:top;white-space:pre}
+.code td.n{color:var(--gutter);text-align:right;padding:0 14px 0 16px;user-select:none;width:1%;border-left:3px solid transparent}
+.code td.c{padding-right:24px}
+.code tr.ctx td{opacity:.5}
+.code tr.hl td{background:var(--hl)}
+.code tr.hl td.n{border-left-color:var(--hl-bar);color:var(--ink)}
+.code tr.note td{white-space:normal;padding:2px 24px 8px 0}
+.code tr.note td.n{border-left-color:var(--note-bar)}
+.code .callout{font:13px/1.45 var(--sans);background:var(--note-bg);border-left:3px solid var(--note-bar);border-radius:0 6px 6px 0;padding:6px 10px;max-width:80ch}
+.code tr.add td{background:var(--add);color:var(--add-ink)}
+.code tr.del td{background:var(--del);color:var(--del-ink)}
+.code tr.hunk td{color:var(--muted);padding-top:8px}
+.empty{padding:40px 22px;color:var(--muted)}
+.next{padding:14px 22px 24px;border-top:1px solid var(--line);background:var(--panel)}
+.next h3+a{margin-top:0}
+.next a+h3{margin-top:14px}
+.next h3{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.next a{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:6px;cursor:pointer;text-decoration:none;color:var(--ink)}
+.next a:hover{background:var(--hover)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;padding:8px 14px 10px;font-size:11.5px;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend .dot{margin:0}
+.t-kw{color:var(--t-kw)}.t-str{color:var(--t-str)}.t-com{color:var(--t-com);font-style:italic}.t-num{color:var(--t-num)}.t-dec{color:var(--t-dec)}.t-type{color:var(--t-type)}
+kbd{font:11px var(--mono);border:1px solid var(--line);border-radius:4px;padding:0 4px;color:var(--muted)}
+.foot{font-size:11.5px;color:var(--muted);padding:10px 14px;line-height:1.9}
+@media (max-width:820px){
+  header{flex-direction:column;gap:10px;padding:12px 14px}
+  .tools{max-width:none;justify-content:flex-start;width:100%}
+  input[type=search]{flex:1;min-width:0;width:auto}
+  main{flex-direction:column}
+  #side{width:100%;min-width:0;max-height:42vh;border-bottom:1px solid var(--line)}
+  #split{display:none}
+  .d-head{padding:12px 14px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="t">
+    <h1 id="title"></h1>
+    <div class="q" id="question"></div>
+    <div class="sum" id="summary"></div>
+    <div class="banner" id="banner" hidden></div>
+  </div>
+  <div class="tools">
+    <div class="tour" aria-label="Recorrido guiado">
+      <button id="prev" title="Paso anterior (P)">◀</button>
+      <span id="pos"></span>
+      <button id="next" title="Paso siguiente (N)">▶</button>
+    </div>
+    <input type="search" id="search" placeholder="Filtrar pasos o ficheros…">
+    <button id="onlyChanged" aria-pressed="false" hidden>Solo cambiados</button>
+    <button id="expand">Expandir</button>
+    <button id="collapse">Plegar</button>
+    <select id="editor" title="Editor para abrir los ficheros">
+      <option value="vscode">VS Code</option>
+      <option value="cursor">Cursor</option>
+      <option value="windsurf">Windsurf</option>
+      <option value="idea">JetBrains</option>
+    </select>
+  </div>
+</header>
+<main>
+  <nav id="side" aria-label="Flujo">
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tabSteps" aria-selected="true">Pasos</button>
+      <button role="tab" id="tabFiles" aria-selected="false">Ficheros</button>
+    </div>
+    <div id="tree">
+      <div class="legend" id="legend"></div>
+      <ul id="treeRoot" role="tree"></ul>
+      <div class="files" id="files" hidden></div>
+      <div class="foot"><kbd>↑</kbd> <kbd>↓</kbd> moverse · <kbd>←</kbd> <kbd>→</kbd> plegar/desplegar<br><kbd>N</kbd> <kbd>P</kbd> recorrido en orden de ejecución · <kbd>/</kbd> buscar</div>
+    </div>
+  </nav>
+  <div id="split"></div>
+  <section id="detail"><div class="empty">Selecciona un paso del árbol.</div></section>
+</main>
+<script id="flow-data" type="application/json">{"title":"Foco: verifyToken","question":"¿Desde dónde se llega a verifyToken y qué pasa después?","summary":"verifyToken solo se llama desde el middleware requireAuth, que protege las dos rutas de tareas. Después verifica la firma del JWT y devuelve el usuario; si falla, requireAuth responde 401.","generatedAt":"2026-12-10T22:18:53.099Z","stats":{"nodes":7,"files":3,"redacted":1},"git":{"sha":null,"branch":null,"web":null},"since":null,"mode":"focus","entry":{"id":"verify","title":"verifyToken","kind":"call","branch":null,"symbol":"verifyToken","summary":"Verifica la firma del JWT y lo traduce al usuario de la petición.","notes":"","io":{"in":"token JWT (string)","out":"{ id, role }"},"file":"src/auth/tokens.js","children":[{"id":"jwt","title":"jwt.verify (jsonwebtoken)","kind":"external","branch":null,"symbol":null,"summary":"Librería externa: comprueba firma y caducidad; lanza si no son válidas.","notes":"","io":null,"file":null,"children":[]},{"id":"n1","title":"401 Token no válido","kind":"error","branch":"firma o caducidad inválida","symbol":"requireAuth","summary":"La excepción la captura requireAuth, no verifyToken.","notes":"","io":null,"file":"src/middleware/auth.js","children":[],"lines":[8,13],"highlight":[[12,12]],"annotations":[],"snippetStart":6,"code":"    return next(Object.assign(new Error('Falta el token'), { status: 401 }));\n  }\n  try {\n    req.user = await verifyToken(header.slice(7));\n    next();\n  } catch {\n    next(Object.assign(new Error('Token no válido'), { status: 401 }));\n  }\n}\n","lang":"js","permalink":null},{"id":"n2","title":"Usuario en req.user","kind":"call","branch":"ok","symbol":"requireAuth","summary":"Los handlers siguientes leen req.user.","notes":"","io":null,"file":"src/middleware/auth.js","children":[],"lines":[8,10],"highlight":[[9,9],[10,10]],"annotations":[],"snippetStart":6,"code":"    return next(Object.assign(new Error('Falta el token'), { status: 401 }));\n  }\n  try {\n    req.user = await verifyToken(header.slice(7));\n    next();\n  } catch {\n    next(Object.assign(new Error('Token no válido'), { status: 401 }));","lang":"js","permalink":null}],"lines":[6,9],"highlight":[[7,7],[8,8]],"annotations":[],"snippetStart":4,"code":"const FALLBACK_SECRET = '«redactado»';\n\nexport async function verifyToken(token) {\n  const payload = jwt.verify(token, process.env.JWT_SECRET ?? FALLBACK_SECRET);\n  return { id: payload.sub, role: payload.role };\n}\n","lang":"js","permalink":null},"up":[{"id":"requireAuth","title":"requireAuth (middleware)","kind":"framework","branch":null,"symbol":"requireAuth","summary":"Middleware de Express que exige un token Bearer.","notes":"","io":null,"file":"src/middleware/auth.js","children":[{"id":"postTasks","title":"POST /tasks","kind":"entry","branch":null,"symbol":"app.post","summary":"Crear tarea.","notes":"","io":null,"file":"src/server.js","children":[],"lines":[12,12],"highlight":[[12,12]],"annotations":[],"snippetStart":10,"code":"app.get('/health', (_req, res) => res.json({ ok: true }));\n\napp.post('/tasks', requireAuth, validate(createTaskSchema), tasks.create);\napp.get('/tasks', requireAuth, tasks.list);\n","lang":"js","permalink":null},{"id":"getTasks","title":"GET /tasks","kind":"entry","branch":null,"symbol":"app.get","summary":"Listar tareas.","notes":"","io":null,"file":"src/server.js","children":[],"lines":[13,13],"highlight":[[13,13]],"annotations":[],"snippetStart":11,"code":"\napp.post('/tasks', requireAuth, validate(createTaskSchema), tasks.create);\napp.get('/tasks', requireAuth, tasks.list);\n\napp.use((err, _req, res, _next) => {","lang":"js","permalink":null}],"lines":[3,14],"highlight":[[9,9]],"annotations":[[9,"Única llamada a verifyToken en todo el código."]],"snippetStart":1,"code":"import { verifyToken } from '../auth/tokens.js';\n\nexport async function requireAuth(req, _res, next) {\n  const header = req.headers.authorization ?? '';\n  if (!header.startsWith('Bearer ')) {\n    return next(Object.assign(new Error('Falta el token'), { status: 401 }));\n  }\n  try {\n    req.user = await verifyToken(header.slice(7));\n    next();\n  } catch {\n    next(Object.assign(new Error('Token no válido'), { status: 401 }));\n  }\n}\n","lang":"js","permalink":null}]}</script>
+<script>
+(() => {
+const D = JSON.parse(document.getElementById('flow-data').textContent);
+const KINDS = {entry:'Entrada',call:'Llamada',framework:'Framework',branch:'Bifurcación',async:'Asíncrono',inferred:'Inferido',db:'Base de datos',external:'Externo',error:'Error'};
+const byId = new Map(), parent = new Map(), open = new Set(), order = [];
+let selected = null, view = 'steps', codeTab = 'code', onlyChanged = false;
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const color = (k) => `var(--k-${KINDS[k] ? k : 'call'})`;
+const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+
+// Modo foco: D.up son los caminos que llegan al foco (cada hijo es quien llama a su padre).
+const UP = D.up || [];
+const FOCUS = UP.length > 0 || D.mode === 'focus';
+function index(n, p, up) {
+  if (n.ref) return;
+  n.up = up; byId.set(n.id, n); order.push(n.id); if (p) parent.set(n.id, p.id);
+  n.children.forEach(c => index(c, n, up));
+}
+// En el recorrido, primero los que llegan (de más lejos a más cerca) y luego el foco y lo siguiente.
+UP.forEach(u => index(u, D.entry, true));
+const upOrder = order.splice(0).reverse();
+index(D.entry, null, false);
+order.unshift(...upOrder);
+
+$('#title').textContent = D.title;
+$('#question').textContent = D.question;
+$('#summary').textContent = D.summary;
+if (D.since) {
+  $('#banner').hidden = false;
+  $('#banner').textContent = `Comparado con ${D.since.ref}: ${D.since.changed} de ${D.stats.nodes} pasos tienen cambios.`;
+  $('#onlyChanged').hidden = false;
+}
+const used = new Set([...byId.values()].map(n => n.kind));
+$('#legend').innerHTML = Object.entries(KINDS).filter(([k]) => used.has(k))
+  .map(([k, v]) => `<span><i class="dot" style="background:${color(k)}"></i>${v}</span>`).join('');
+$('#editor').value = store.get('code-flow.editor') || 'vscode';
+if (![...byId.values()].some(n => n.abs)) $('#editor').hidden = true;
+
+open.add(D.entry.id); D.entry.children.forEach(c => !c.ref && open.add(c.id));
+UP.forEach(u => !u.ref && open.add(u.id));
+$('#summary').onclick = (e) => e.currentTarget.classList.toggle('open');
+
+function loc(n) { return n.file ? `${n.file.split('/').pop()}:${n.lines[0]}` : (KINDS[n.kind] || ''); }
+
+function editorUrl(n) {
+  const line = n.highlight && n.highlight[0] ? n.highlight[0][0] : n.lines[0];
+  const p = encodeURI(n.abs);
+  switch ($('#editor').value) {
+    case 'cursor': return `cursor://file/${p}:${line}`;
+    case 'windsurf': return `windsurf://file/${p}:${line}`;
+    case 'idea': return `idea://open?file=${encodeURIComponent(n.abs)}&line=${line}`;
+    default: return `vscode://file/${p}:${line}`;
+  }
+}
+
+function renderTree() {
+  $('#treeRoot').hidden = view !== 'steps';
+  $('#files').hidden = view !== 'files';
+  if (view === 'files') return renderFiles();
+  const q = $('#search').value.trim().toLowerCase();
+  const match = (n) => (!q || [n.title, n.file, n.symbol, n.summary, n.branch].some(v => v && v.toLowerCase().includes(q))) && (!onlyChanged || n.changed);
+  const filtering = q || onlyChanged;
+  const keep = new Map();
+  const mark = (n) => { if (n.ref) return false; let k = match(n); n.children.forEach(c => { if (mark(c)) k = true; }); keep.set(n.id, k); return k; };
+  mark(D.entry); UP.forEach(mark);
+  const li = (n) => {
+    if (n.ref) {
+      if (filtering) return '';
+      const t = byId.get(n.ref);
+      return `<li><div class="row refrow" data-ref="${esc(n.ref)}"><span class="chev">↪</span><span class="rt">${n.branch ? `<span class="br">${esc(n.branch)}</span><br>` : ''}<span class="name">${esc(n.title || ('Ver: ' + (t ? t.title : n.ref)))}</span></span></div></li>`;
+    }
+    if (filtering && !keep.get(n.id)) return '';
+    const has = n.children.length > 0, isOpen = filtering ? true : open.has(n.id);
+    return `<li role="treeitem" aria-expanded="${has ? isOpen : ''}">
+      <div class="row${selected === n.id ? ' sel' : ''}${filtering && !match(n) ? ' dim' : ''}" data-id="${esc(n.id)}">
+        <span class="chev" data-toggle="${esc(n.id)}">${has ? (isOpen ? '▾' : '▸') : ''}</span>
+        <i class="dot" style="background:${color(n.kind)}${n.kind === 'inferred' ? ';outline:1px dashed var(--k-inferred);background:transparent' : ''}"></i>
+        <span class="rt">${n.branch ? `<span class="br">${esc(n.branch)}</span><br>` : ''}<span class="name">${esc(n.title)}</span>${FOCUS && n.id === D.entry.id ? '<span class="foc">foco</span>' : ''}${n.changed ? '<span class="chg">cambiado</span>' : ''}<div class="loc">${esc(loc(n))}</div></span>
+      </div>${has && isOpen ? `<ul role="group">${n.children.map(li).join('')}</ul>` : ''}</li>`;
+  };
+  if (!FOCUS) { $('#treeRoot').innerHTML = li(D.entry); return; }
+  const ups = UP.map(li).join('');
+  $('#treeRoot').innerHTML =
+    `<li class="sec">↑ Cómo se llega aquí · ${UP.length} ${UP.length === 1 ? 'llamada directa' : 'llamadas directas'}</li>`
+    + (ups || '<li class="sec" style="text-transform:none;font-weight:400">Ningún camino coincide.</li>')
+    + `<li class="sec">◉ Foco y ↓ qué pasa después</li>` + li(D.entry);
+}
+
+function renderFiles() {
+  const files = new Map();
+  for (const n of byId.values()) if (n.file) { const f = files.get(n.file) || { n: 0, changed: false }; f.n++; f.changed ||= !!n.changed; files.set(n.file, f); }
+  $('#files').innerHTML = [...files.entries()].sort((a, b) => b[1].n - a[1].n)
+    .map(([f, v]) => `<a data-file="${esc(f)}"><span>${esc(f)}${v.changed ? '<span class="chg">cambiado</span>' : ''}</span><b>${v.n}</b></a>`).join('');
+}
+
+function trail(id) { const t = []; for (let c = id; c; c = parent.get(c)) t.unshift(byId.get(c)); return t; }
+
+function select(id, scroll) {
+  const n = byId.get(id); if (!n) return;
+  if (selected !== id) codeTab = 'code';
+  selected = id;
+  for (let p = parent.get(id); p; p = parent.get(p)) open.add(p);
+  renderTree(); renderDetail(n);
+  if (scroll !== false) document.querySelector(`.row[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({block: 'nearest'});
+  const i = order.indexOf(id);
+  $('#pos').textContent = `Paso ${i + 1} de ${order.length}`;
+  $('#prev').disabled = i <= 0; $('#next').disabled = i >= order.length - 1;
+  try { history.replaceState(null, '', '#' + encodeURIComponent(id)); } catch {}
+}
+
+function codeTable(n) {
+  const lines = highlight(n.code, n.lang);
+  const hl = (ln) => (n.highlight || []).some(([a, b]) => ln >= a && ln <= b);
+  const notes = new Map(n.annotations || []);
+  const first = (n.highlight && n.highlight[0]) ? n.highlight[0][0] : null;
+  return `<table>${lines.map((l, i) => {
+    const ln = n.snippetStart + i;
+    const ctx = ln < n.lines[0] || ln > n.lines[1];
+    const note = notes.get(ln);
+    return `<tr class="${hl(ln) ? 'hl' : ''}${ctx ? ' ctx' : ''}"${ln === first ? ' id="firstHl"' : ''}><td class="n">${ln}</td><td class="c">${l || ' '}</td></tr>`
+      + (note ? `<tr class="note"><td class="n"></td><td><div class="callout">${esc(note)}</div></td></tr>` : '');
+  }).join('')}</table>`;
+}
+
+function diffTable(n) {
+  if (!n.diff) return `<div class="empty">${esc(n.diffNote || 'Sin cambios en este rango.')}</div>`;
+  return `<table>${n.diff.map(h => {
+    let o = +h.header.match(/-(\d+)/)[1], w = +h.header.match(/\+(\d+)/)[1];
+    return `<tr class="hunk"><td class="n"></td><td class="c">${esc(h.header)}</td></tr>` + h.lines.map(x => {
+      const cls = x.t === '+' ? 'add' : x.t === '-' ? 'del' : '';
+      const num = x.t === '-' ? o++ : w++;
+      if (x.t === ' ') o++;
+      return `<tr class="${cls}"><td class="n">${x.t === '-' ? '−' : num}</td><td class="c">${esc(x.t + ' ' + x.s)}</td></tr>`;
+    }).join('');
+  }).join('')}</table>`;
+}
+
+function renderDetail(n) {
+  // Para un nodo de "cómo se llega", el camino se lee desde él hasta el foco.
+  const path = n.up ? trail(n.id).reverse() : trail(n.id);
+  const crumbs = path.map((t) => t.id === n.id ? `<span>${esc(t.title)}</span>` : `<a data-go="${esc(t.id)}">${esc(t.title)}</a>`).join(n.up ? ' → ' : ' › ');
+  let body;
+  if (n.code != null) {
+    const tabs = n.changed ? `<div class="ctabs" role="tablist"><button data-ctab="code" aria-selected="${codeTab === 'code'}">Código actual</button><button data-ctab="diff" aria-selected="${codeTab === 'diff'}">Cambios desde ${esc(D.since.ref)}</button></div>` : '';
+    body = tabs + `<div class="code" id="codeBox">${codeTab === 'diff' && n.changed ? diffTable(n) : codeTable(n)}</div>`;
+  } else {
+    body = `<div class="empty">Este paso no tiene código asociado (${esc(KINDS[n.kind] || n.kind)}).</div>`;
+  }
+  const link = (c) => {
+    const t = c.ref ? byId.get(c.ref) : c;
+    if (!t) return '';
+    return `<a data-go="${esc(t.id)}"><i class="dot" style="margin:0;background:${color(t.kind)}"></i>${c.branch ? `<span class="br" style="margin:0">${esc(c.branch)}</span>` : ''}<span>${esc(c.ref ? (c.title || t.title) : t.title)}</span><span class="loc">${esc(loc(t))}</span></a>`;
+  };
+  const sections = [];
+  if (n.up) {
+    sections.push(['Llama a', link(byId.get(parent.get(n.id)))]);
+    if (n.children.length) sections.push(['Llamado desde', n.children.map(link).join('')]);
+  } else {
+    if (FOCUS && n.id === D.entry.id && UP.length) sections.push(['Llamado desde', UP.map(link).join('')]);
+    if (n.children.length) sections.push(['Siguiente paso', n.children.map(link).join('')]);
+  }
+  const kids = sections.map(([h, body]) => `<h3>${h}</h3>${body}`).join('');
+  const focusPrompt = n.file ? `Usa code-flow en modo foco sobre ${n.file}:${(n.highlight && n.highlight[0] ? n.highlight[0][0] : n.lines[0])}${n.symbol ? ` (${n.symbol})` : ''}: quién llega hasta ahí y qué pasa después.` : '';
+  const io = n.io ? `<div class="io">${n.io.in ? `<span><b>Entra</b><code>${esc(n.io.in)}</code></span>` : ''}${n.io.out ? `<span><b>Sale</b><code>${esc(n.io.out)}</code></span>` : ''}</div>` : '';
+  $('#detail').innerHTML = `
+    <div class="d-head">
+      <div class="crumbs">${crumbs}</div>
+      <h2><span class="kind" style="color:${color(n.kind)}">${esc(KINDS[n.kind] || n.kind)}</span>${esc(n.title)}${n.changed ? '<span class="chg">cambiado</span>' : ''}</h2>
+      <div class="meta">${n.file ? `<span>${esc(n.file)}</span><span>líneas ${n.lines[0]}–${n.lines[1]}</span>` : ''}${n.symbol ? `<span>${esc(n.symbol)}</span>` : ''}${n.branch ? `<span class="br">${esc(n.branch)}</span>` : ''}</div>
+      ${n.summary ? `<div class="d-sum">${esc(n.summary)}</div>` : ''}
+      ${io}
+      ${n.notes ? `<div class="d-notes">${esc(n.notes)}</div>` : ''}
+      ${n.file ? `<div class="d-actions">${n.abs ? `<a class="btn" href="${editorUrl(n)}">Abrir en ${esc($('#editor').selectedOptions[0].text)}</a>` : ''}${n.permalink ? `<a class="btn" href="${esc(n.permalink)}" target="_blank" rel="noopener">Ver en el repositorio</a>` : ''}<button data-copy="${esc(n.file + ':' + n.lines[0])}">Copiar ruta</button><button data-copy="${esc(focusPrompt)}" data-label="Centrar aquí" title="Copia una petición para Claude: generar el flujo con este paso como foco">Centrar aquí</button>${n.dirty ? '<span class="warn">Fichero con cambios sin commit</span>' : ''}</div>` : ''}
+    </div>
+    ${body}
+    ${kids ? `<div class="next">${kids}</div>` : ''}`;
+  const f = document.getElementById('firstHl'), box = document.getElementById('codeBox');
+  if (f && box) box.scrollTop = Math.max(0, f.offsetTop - 80);
+}
+
+// ---- Resaltado de sintaxis mínimo, sin dependencias ----
+const KW = new Set(('abstract as async await break case catch class const continue default delete do else enum export extends false finally for from function get if implements import in instanceof interface let new null of private protected public readonly return set static super switch this throw true try type typeof undefined var void while with yield '
+  + 'def elif except lambda None True False pass raise not and or is self func go chan defer map package range struct select fn impl pub mut match use mod where').split(' '));
+function highlight(src, lang) {
+  const hash = lang === 'py' || lang === 'rb' || lang === 'yaml' || lang === 'sh';
+  const re = new RegExp([
+    hash ? '(#[^\\n]*)' : '(\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/)',
+    '("(?:\\\\.|[^"\\\\\\n])*"|\'(?:\\\\.|[^\'\\\\\\n])*\'|`(?:\\\\.|[^`\\\\])*`)',
+    '(@[A-Za-z_][\\w.]*)',
+    '(\\b\\d[\\d_]*(?:\\.\\d+)?\\b)',
+    '([A-Za-z_$][\\w$]*)'
+  ].join('|'), 'g');
+  let out = '', last = 0, m;
+  const wrap = (cls, text) => esc(text).split('\n').map(p => p ? `<span class="${cls}">${p}</span>` : '').join('\n');
+  while ((m = re.exec(src))) {
+    out += esc(src.slice(last, m.index));
+    if (m[1]) out += wrap('t-com', m[1]);
+    else if (m[2]) out += wrap('t-str', m[2]);
+    else if (m[3]) out += wrap('t-dec', m[3]);
+    else if (m[4]) out += wrap('t-num', m[4]);
+    else if (m[5]) out += KW.has(m[5]) ? wrap('t-kw', m[5]) : /^[A-Z]/.test(m[5]) ? wrap('t-type', m[5]) : esc(m[5]);
+    last = re.lastIndex;
+  }
+  out += esc(src.slice(last));
+  return out.split('\n');
+}
+
+// ---- Eventos ----
+const step = (d) => { const i = order.indexOf(selected) + d; if (i >= 0 && i < order.length) select(order[i]); };
+$('#prev').onclick = () => step(-1);
+$('#next').onclick = () => step(1);
+$('#treeRoot').addEventListener('click', (e) => {
+  const tg = e.target.closest('[data-toggle]');
+  if (tg && byId.get(tg.dataset.toggle).children.length) {
+    const id = tg.dataset.toggle; open.has(id) ? open.delete(id) : open.add(id); renderTree(); return;
+  }
+  const r = e.target.closest('.row'); if (!r) return;
+  select(r.dataset.id || r.dataset.ref);
+});
+$('#files').addEventListener('click', (e) => {
+  const a = e.target.closest('[data-file]'); if (!a) return;
+  $('#search').value = a.dataset.file; setView('steps');
+});
+$('#detail').addEventListener('click', (e) => {
+  const g = e.target.closest('[data-go]'); if (g) return select(g.dataset.go);
+  const t = e.target.closest('[data-ctab]'); if (t) { codeTab = t.dataset.ctab; return renderDetail(byId.get(selected)); }
+  const c = e.target.closest('[data-copy]');
+  if (c) {
+    const label = c.dataset.label || 'Copiar ruta';
+    navigator.clipboard?.writeText(c.dataset.copy);
+    c.textContent = c.dataset.label ? 'Copiado: pégalo en Claude' : 'Copiado';
+    setTimeout(() => c.textContent = label, 1600);
+  }
+});
+function setView(v) { view = v; $('#tabSteps').setAttribute('aria-selected', v === 'steps'); $('#tabFiles').setAttribute('aria-selected', v === 'files'); renderTree(); }
+$('#tabSteps').onclick = () => setView('steps');
+$('#tabFiles').onclick = () => setView('files');
+$('#search').addEventListener('input', renderTree);
+$('#onlyChanged').onclick = (e) => { onlyChanged = !onlyChanged; e.currentTarget.setAttribute('aria-pressed', onlyChanged); renderTree(); };
+$('#editor').onchange = (e) => { store.set('code-flow.editor', e.target.value); if (selected) renderDetail(byId.get(selected)); };
+$('#expand').onclick = () => { byId.forEach((n, id) => n.children.length && open.add(id)); renderTree(); };
+$('#collapse').onclick = () => { open.clear(); open.add(D.entry.id); renderTree(); };
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') { if (e.key === 'Escape') e.target.blur(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const rows = [...document.querySelectorAll('#treeRoot .row[data-id]')];
+  const i = rows.findIndex(r => r.dataset.id === selected);
+  if (e.key === 'ArrowDown') { e.preventDefault(); const r = rows[Math.min(rows.length - 1, i + 1)]; r && select(r.dataset.id); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); const r = rows[Math.max(0, i - 1)]; r && select(r.dataset.id); }
+  else if (e.key === 'ArrowRight' && selected) { open.add(selected); renderTree(); }
+  else if (e.key === 'ArrowLeft' && selected) { if (open.has(selected) && byId.get(selected).children.length) { open.delete(selected); renderTree(); } else if (parent.get(selected)) select(parent.get(selected)); }
+  else if (e.key === 'n' || e.key === 'N') step(1);
+  else if (e.key === 'p' || e.key === 'P') step(-1);
+  else if (e.key === '/') { e.preventDefault(); $('#search').focus(); }
+});
+$('#split').addEventListener('pointerdown', (e) => {
+  const move = (ev) => document.documentElement.style.setProperty('--tw', Math.max(260, Math.min(window.innerWidth - 360, ev.clientX)) + 'px');
+  const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
+  addEventListener('pointermove', move); addEventListener('pointerup', up);
+});
+
+const start = decodeURIComponent(location.hash.slice(1));
+select(byId.has(start) ? start : D.entry.id);
+})();
+</script>
+</body>
+</html>

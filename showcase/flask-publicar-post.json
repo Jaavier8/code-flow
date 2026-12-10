@@ -1,0 +1,147 @@
+{
+  "title": "Flask (tutorial Flaskr) · Publicar un post",
+  "question": "¿Qué ocurre cuando un usuario publica un post en la app del tutorial de Flask?",
+  "root": "../.demos/flask/examples/tutorial",
+  "summary": "POST /create entra por el blueprint del blog. Antes de la vista, un hook global carga el usuario de la sesión en g.user y el decorador login_required corta si no hay sesión. La vista valida el título y, si todo va bien, inserta con la conexión SQLite que vive en g durante la petición; al terminar, un teardown la cierra.",
+  "entry": {
+    "id": "factory",
+    "kind": "framework",
+    "title": "La app registra blueprints y BBDD",
+    "file": "flaskr/__init__.py",
+    "symbol": "create_app",
+    "lines": [30, 46],
+    "highlight": [33, 39, 40],
+    "annotations": {
+      "46": "La raíz «/» apunta al índice del blog: es adonde se redirige tras publicar."
+    },
+    "summary": "Application factory: aquí se enganchan el hook de usuario (vía auth.bp) y el cierre de la conexión (vía db.init_app).",
+    "children": [
+      {
+        "id": "loadUser",
+        "kind": "framework",
+        "title": "Carga el usuario de la sesión",
+        "file": "flaskr/auth.py",
+        "symbol": "load_logged_in_user",
+        "lines": [32, 43],
+        "highlight": [32, 36, [41, 43]],
+        "annotations": {
+          "32": "before_app_request: se ejecuta antes de CUALQUIER vista de la app, no solo de las de auth."
+        },
+        "io": {
+          "in": "cookie de sesión firmada (user_id)",
+          "out": "g.user = fila de user | None"
+        },
+        "summary": "Lee user_id de la cookie de sesión y deja la fila del usuario en g.user para el resto de la petición.",
+        "anchor": "@bp.before_app_request"
+      },
+      {
+        "id": "decorator",
+        "kind": "framework",
+        "title": "Exige sesión (login_required)",
+        "file": "flaskr/auth.py",
+        "symbol": "login_required",
+        "lines": [19, 29],
+        "highlight": [24, 27],
+        "summary": "Decorador que envuelve la vista: depende de que el hook anterior ya haya rellenado g.user.",
+        "children": [
+          {
+            "branch": "sin sesión",
+            "kind": "error",
+            "title": "Redirige al login",
+            "file": "flaskr/auth.py",
+            "symbol": "login_required",
+            "lines": [24, 25],
+            "highlight": [25],
+            "anchor": "if g.user is None:"
+          }
+        ],
+        "anchor": "def login_required(view):"
+      },
+      {
+        "id": "view",
+        "kind": "entry",
+        "title": "POST /create",
+        "file": "flaskr/blog.py",
+        "symbol": "create",
+        "lines": [60, 83],
+        "highlight": [60, 61, [64, 66], 69],
+        "annotations": {
+          "61": "El orden de los decoradores importa: route registra la versión YA envuelta por login_required."
+        },
+        "io": {
+          "in": "form: title, body",
+          "out": "redirect al índice | formulario con error"
+        },
+        "summary": "Valida el título y guarda el post a nombre de g.user.",
+        "children": [
+          {
+            "branch": "sin título",
+            "kind": "error",
+            "title": "Mensaje flash y vuelve al formulario",
+            "file": "flaskr/blog.py",
+            "symbol": "create",
+            "lines": [69, 83],
+            "highlight": [73, 83],
+            "children": [
+              {
+                "id": "template",
+                "kind": "external",
+                "title": "Plantilla del formulario",
+                "file": "flaskr/templates/blog/create.html",
+                "lines": [8, 14],
+                "highlight": [10, 12],
+                "annotations": {
+                  "10": "Repinta lo que el usuario había escrito con request.form, para no perderlo tras el error."
+                },
+                "anchor": "<form method=\"post\">"
+              }
+            ],
+            "anchor": "if not title:"
+          },
+          {
+            "branch": "título correcto",
+            "id": "getdb",
+            "kind": "db",
+            "title": "Obtiene la conexión de la petición",
+            "file": "flaskr/db.py",
+            "symbol": "get_db",
+            "lines": [9, 20],
+            "highlight": [14, 15, 18],
+            "annotations": {
+              "14": "Una conexión por petición, guardada en g: si se llama otra vez en la misma petición se reutiliza."
+            },
+            "children": [
+              {
+                "id": "insert",
+                "kind": "db",
+                "title": "INSERT y redirección",
+                "file": "flaskr/blog.py",
+                "symbol": "create",
+                "lines": [74, 81],
+                "highlight": [[76, 79], 80, 81],
+                "annotations": {
+                  "78": "El autor sale de g.user, nunca del formulario."
+                },
+                "anchor": "else:"
+              },
+              {
+                "id": "teardown",
+                "kind": "async",
+                "title": "Cierra la conexión al final",
+                "file": "flaskr/db.py",
+                "symbol": "close_db",
+                "lines": [23, 30],
+                "highlight": [27, 30],
+                "notes": "Registrado en init_app con app.teardown_appcontext(close_db) (db.py:55): Flask lo llama al terminar la petición, también si hubo error.",
+                "anchor": "def close_db(e=None):"
+              }
+            ],
+            "anchor": "def get_db():"
+          }
+        ],
+        "anchor": "@bp.route(\"/create\", methods=(\"GET\", \"POST\"))"
+      }
+    ],
+    "anchor": "# register the database commands"
+  }
+}

@@ -1,0 +1,166 @@
+{
+  "title": "Spring PetClinic · Buscar propietarios",
+  "question": "¿Qué pasa cuando busco propietarios por apellido en PetClinic?",
+  "root": "../.demos/spring-petclinic",
+  "summary": "El formulario hace GET /owners?lastName=… Spring MVC crea un Owner vacío y le vuelca el parámetro antes de llamar al controlador, que busca por prefijo de apellido en páginas de 5. Según el resultado: página fuera de rango → redirige a la 1, ninguno → error en el formulario, uno → ficha del propietario, varios → listado paginado.",
+  "entry": {
+    "id": "form",
+    "kind": "entry",
+    "title": "Formulario «Find Owners»",
+    "file": "src/main/resources/templates/owners/findOwners.html",
+    "lines": [9, 31],
+    "highlight": [9, 14, [16, 18]],
+    "annotations": {
+      "9": "GET a /owners: el apellido viaja como query param, así que la búsqueda se puede compartir por URL.",
+      "16": "Aquí se pinta el «not found» que añade el controlador si no hay resultados."
+    },
+    "summary": "Plantilla Thymeleaf ligada al objeto owner; envía lastName por GET.",
+    "children": [
+      {
+        "id": "initBinder",
+        "kind": "framework",
+        "title": "Lista blanca de campos",
+        "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+        "symbol": "setAllowedFields",
+        "lines": [59, 62],
+        "highlight": [61],
+        "summary": "Spring solo enlaza estos campos de la petición al Owner: evita que alguien fije el id u otros campos por parámetro (mass assignment).",
+        "anchor": "@InitBinder"
+      },
+      {
+        "id": "modelAttr",
+        "kind": "framework",
+        "title": "Crea el Owner del formulario",
+        "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+        "symbol": "findOwner",
+        "lines": [64, 70],
+        "highlight": [64, 66],
+        "annotations": {
+          "66": "En /owners no hay {ownerId}, así que siempre se crea un Owner vacío al que Spring vuelca ?lastName=."
+        },
+        "summary": "@ModelAttribute se ejecuta antes de cada handler del controlador.",
+        "anchor": "@ModelAttribute(\"owner\")"
+      },
+      {
+        "id": "handler",
+        "title": "GET /owners",
+        "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+        "symbol": "processFindForm",
+        "lines": [94, 130],
+        "highlight": [[98, 104], 107],
+        "annotations": {
+          "100": "Sin apellido se buscan todos: el prefijo vacío coincide con cualquiera."
+        },
+        "io": {
+          "in": "page, Owner{lastName}",
+          "out": "nombre de vista o redirect"
+        },
+        "summary": "Normaliza el apellido, busca y decide la respuesta según cuántos resultados haya.",
+        "children": [
+          {
+            "id": "paginate",
+            "title": "Pide la página al repositorio",
+            "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+            "symbol": "findPaginatedForOwnersLastName",
+            "lines": [141, 146],
+            "highlight": [142, 144, 145],
+            "summary": "Páginas de 5; Spring Data cuenta desde 0, de ahí el page - 1.",
+            "children": [
+              {
+                "id": "repo",
+                "kind": "db",
+                "title": "Consulta derivada del nombre",
+                "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerRepository.java",
+                "symbol": "findByLastNameStartingWith",
+                "lines": [36, 45],
+                "highlight": [45],
+                "annotations": {
+                  "45": "No hay SQL escrito: Spring Data JPA genera «WHERE last_name LIKE ?%» a partir del nombre del método, más el COUNT para paginar."
+                },
+                "io": {
+                  "in": "prefijo, Pageable(page-1, 5)",
+                  "out": "Page<Owner>"
+                },
+                "anchor": "public interface OwnerRepository extends JpaRepository<Owner, Integer> {"
+              }
+            ],
+            "anchor": "private Page<Owner> findPaginatedForOwnersLastName(int page, String lastname) {"
+          },
+          {
+            "branch": "página fuera de rango",
+            "kind": "branch",
+            "title": "Redirige a la página 1",
+            "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+            "symbol": "processFindForm",
+            "lines": [108, 114],
+            "highlight": [108, 113],
+            "summary": "Conserva el apellido en la URL de redirección.",
+            "anchor": "if (page < 1 || page > Math.max(ownersResults.getTotalPages(), 1)) {"
+          },
+          {
+            "branch": "0 resultados",
+            "kind": "error",
+            "title": "Vuelve al formulario con «not found»",
+            "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+            "symbol": "processFindForm",
+            "lines": [116, 120],
+            "highlight": [118, 119],
+            "children": [
+              {
+                "ref": "form",
+                "title": "Se pinta en el formulario"
+              }
+            ],
+            "anchor": "if (ownersResults.isEmpty()) {"
+          },
+          {
+            "branch": "1 resultado",
+            "title": "Salta directo a la ficha",
+            "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+            "symbol": "processFindForm",
+            "lines": [122, 126],
+            "highlight": [124, 125],
+            "children": [
+              {
+                "id": "show",
+                "title": "GET /owners/{ownerId}",
+                "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+                "symbol": "showOwner",
+                "lines": [178, 186],
+                "highlight": [181, 182],
+                "summary": "Vuelve a cargar el propietario por id y renderiza owners/ownerDetails.",
+                "anchor": "@GetMapping(\"/owners/{ownerId}\")"
+              }
+            ],
+            "anchor": "if (ownersResults.getTotalElements() == 1) {"
+          },
+          {
+            "branch": "varios resultados",
+            "title": "Listado paginado",
+            "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+            "symbol": "addPaginationModel",
+            "lines": [128, 139],
+            "highlight": [129, [134, 138]],
+            "children": [
+              {
+                "id": "list",
+                "kind": "external",
+                "title": "Vista owners/ownersList",
+                "file": "src/main/resources/templates/owners/ownersList.html",
+                "lines": [9, 30],
+                "highlight": [20, 22],
+                "annotations": {
+                  "22": "Cada fila enlaza a /owners/{id}, el mismo handler que el caso de 1 resultado."
+                },
+                "anchor": "<table id=\"owners\" class=\"table table-striped\">"
+              }
+            ],
+            "anchor": "// multiple owners found"
+          }
+        ],
+        "anchor": "@GetMapping(\"/owners\")"
+      }
+    ],
+    "anchor": "<form th:object=\"${owner}\" th:action=\"@{/owners}\" method=\"get\" class=\"form-horizontal\" id=\"search-owner-form\">"
+  }
+}

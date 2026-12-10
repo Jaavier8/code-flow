@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flujos de código · code-flow</title>
+<style>
+:root{--bg:#f7f7f5;--panel:#fff;--ink:#1b1d21;--muted:#6b7079;--line:#e4e4e0;--acc:#2f6fdc}
+@media (prefers-color-scheme:dark){:root{--bg:#131416;--panel:#1a1b1e;--ink:#e6e6e3;--muted:#8e939b;--line:#2a2c30;--acc:#6c9cff}}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Segoe UI Variable","Segoe UI",system-ui,-apple-system,sans-serif}
+main{max-width:860px;margin:0 auto;padding:40px 20px}
+h1{font-size:20px;margin:0 0 4px}
+p.sub{color:var(--muted);margin:0 0 24px}
+.card{display:flex;flex-direction:column;gap:2px;padding:14px 16px;margin-bottom:8px;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:inherit;text-decoration:none}
+.card:hover{border-color:var(--acc)}
+.card span{color:var(--muted)}
+.card small{color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Flujos de código</h1>
+  <p class="sub">2 flujos generados con code-flow</p>
+  <a class="card" href="foco-verify-token.html"><b>Foco: verifyToken</b><span>¿Desde dónde se llega a verifyToken y qué pasa después?</span><small>Foco · 7 pasos · 2026-12-10</small></a>
+<a class="card" href="crear-tarea.html"><b>Crear una tarea (POST /tasks)</b><span>¿Qué pasa desde que llega POST /tasks hasta que se guarda la tarea?</span><small>16 pasos · 2026-12-10</small></a>
+</main>
+</body>
+</html>

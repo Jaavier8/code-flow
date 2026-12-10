@@ -1,0 +1,8 @@
+{
+  "name": "code-flow",
+  "description": "Explica el flujo de una petición o funcionalidad generando un visor HTML interactivo: árbol de pasos con bifurcaciones y el código real de cada paso con las líneas resaltadas.",
+  "version": "0.1.0",
+  "author": { "name": "Jaavier8" },
+  "license": "MIT",
+  "keywords": ["code-comprehension", "call-graph", "visualization", "onboarding", "skill"]
+}

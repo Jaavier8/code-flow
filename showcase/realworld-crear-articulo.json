@@ -1,0 +1,160 @@
+{
+  "title": "RealWorld (Express + Prisma) · Crear un artículo",
+  "question": "¿Por dónde pasa POST /api/articles hasta que el artículo queda guardado?",
+  "root": "../.demos/realworld-express",
+  "summary": "La petición atraviesa los middlewares globales, el router montado en /api y express-jwt, que valida el token y deja el usuario en req.auth. El servicio valida campos obligatorios, construye un slug único por autor y crea el artículo con sus etiquetas en una sola llamada a Prisma. Los errores de cualquier punto acaban en el manejador global, que traduce 401, 422 y 500.",
+  "entry": {
+    "id": "app",
+    "kind": "framework",
+    "title": "Middlewares globales de Express",
+    "file": "src/main.ts",
+    "symbol": "app.use",
+    "lines": [13, 16],
+    "highlight": [14, 16],
+    "summary": "CORS, parseo del JSON y el árbol de rutas, en este orden.",
+    "children": [
+      {
+        "id": "mount",
+        "kind": "framework",
+        "title": "Router montado en /api",
+        "file": "src/app/routes/routes.ts",
+        "lines": [7, 13],
+        "highlight": [9, 13],
+        "summary": "Cada controlador es un Router; todos cuelgan de /api.",
+        "anchor": "const api = Router()"
+      },
+      {
+        "id": "jwt",
+        "kind": "framework",
+        "title": "Valida el JWT (auth.required)",
+        "file": "src/app/routes/auth/auth.ts",
+        "symbol": "auth",
+        "lines": [4, 26],
+        "highlight": [[6, 9], [15, 19]],
+        "annotations": {
+          "6": "Acepta el esquema «Token» de la especificación RealWorld y también «Bearer».",
+          "16": "Ojo: si falta JWT_SECRET, firma y verifica con un secreto fijo conocido."
+        },
+        "io": {
+          "in": "Authorization: Token <jwt>",
+          "out": "req.auth = { user: { id } }"
+        },
+        "summary": "express-jwt verifica firma y algoritmo; si falla, lanza UnauthorizedError.",
+        "children": [
+          {
+            "branch": "token ausente o inválido",
+            "kind": "error",
+            "title": "401 missing authorization credentials",
+            "file": "src/main.ts",
+            "lines": [26, 47],
+            "highlight": [[34, 38]],
+            "summary": "El manejador global de errores reconoce UnauthorizedError.",
+            "anchor": "app.use("
+          }
+        ],
+        "anchor": "const getTokenFromHeaders = (req: express.Request): string | null => {"
+      },
+      {
+        "id": "route",
+        "kind": "entry",
+        "title": "POST /api/articles",
+        "file": "src/app/routes/article/article.controller.ts",
+        "lines": [71, 78],
+        "highlight": [71, 73, 74, 76],
+        "io": {
+          "in": "body.article, req.auth.user.id",
+          "out": "201 { article }"
+        },
+        "summary": "Delega en el servicio; cualquier excepción se pasa a next().",
+        "children": [
+          {
+            "id": "service",
+            "title": "Valida y crea el artículo",
+            "file": "src/app/routes/article/article.service.ts",
+            "symbol": "createArticle",
+            "lines": [162, 192],
+            "highlight": [163, 164, 166, 178, 180, 189],
+            "annotations": {
+              "164": "tagList que no sea array se ignora en silencio.",
+              "178": "El slug incluye el id del autor: dos autores pueden usar el mismo título, uno mismo no."
+            },
+            "children": [
+              {
+                "branch": "falta title, description o body",
+                "kind": "error",
+                "title": "422 can't be blank",
+                "file": "src/app/routes/article/article.service.ts",
+                "symbol": "createArticle",
+                "lines": [166, 176],
+                "highlight": [167, 171, 175],
+                "children": [
+                  {
+                    "ref": "errors",
+                    "title": "Manejador global → 422"
+                  }
+                ],
+                "anchor": "if (!title) {"
+              },
+              {
+                "id": "unique",
+                "kind": "db",
+                "title": "¿Existe ya ese slug?",
+                "file": "src/app/routes/article/article.service.ts",
+                "symbol": "createArticle",
+                "lines": [180, 191],
+                "highlight": [180, 190],
+                "children": [
+                  {
+                    "branch": "slug repetido",
+                    "kind": "error",
+                    "title": "422 must be unique",
+                    "file": "src/app/routes/article/article.service.ts",
+                    "symbol": "createArticle",
+                    "lines": [189, 191],
+                    "highlight": [190],
+                    "anchor": "if (existingTitle) {"
+                  }
+                ],
+                "anchor": "const existingTitle = await prisma.article.findUnique({"
+              },
+              {
+                "id": "create",
+                "kind": "db",
+                "title": "Crea artículo y etiquetas",
+                "file": "src/app/routes/article/article.service.ts",
+                "symbol": "createArticle",
+                "lines": [193, 239],
+                "highlight": [197, [203, 208], [209, 213], 238],
+                "annotations": {
+                  "204": "connectOrCreate: reutiliza las etiquetas existentes y crea las nuevas en la misma operación.",
+                  "238": "Se quitan authorId e id y se da la forma de la API con articleMapper."
+                },
+                "io": {
+                  "in": "title, description, body, slug, tags, authorId",
+                  "out": "artículo con autor y etiquetas"
+                },
+                "anchor": "const {"
+              }
+            ],
+            "anchor": "export const createArticle = async (article: any, id: number) => {"
+          }
+        ],
+        "anchor": "router.post('/articles', auth.required, async (req: Request, res: Response, next: NextFunction) => {"
+      },
+      {
+        "id": "errors",
+        "kind": "error",
+        "title": "Manejador global de errores",
+        "file": "src/main.ts",
+        "lines": [26, 47],
+        "highlight": [34, 40, 42, 44],
+        "annotations": {
+          "40": "HttpException lleva errorCode: así los 422 del servicio llegan con su código."
+        },
+        "summary": "Último middleware: traduce UnauthorizedError a 401, HttpException a su código y el resto a 500.",
+        "anchor": "app.use("
+      }
+    ],
+    "anchor": "app.use(cors());"
+  }
+}

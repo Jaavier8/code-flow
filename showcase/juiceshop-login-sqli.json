@@ -1,0 +1,135 @@
+{
+  "title": "OWASP Juice Shop · Login (y su inyección SQL)",
+  "question": "¿Cómo funciona el login de Juice Shop y dónde está la vulnerabilidad?",
+  "root": "../.demos/juice-shop",
+  "summary": "POST /rest/user/login construye la consulta SQL concatenando el email tal cual: con «' OR 1=1--» la condición de contraseña desaparece y se entra como el primer usuario (el admin). Si la consulta devuelve usuario, se emite un JWT RS256 firmado con una clave privada que está en el propio código, y la sesión se guarda en un mapa en memoria. Juice Shop es una aplicación deliberadamente vulnerable de OWASP para formación.",
+  "entry": {
+    "id": "route",
+    "kind": "entry",
+    "title": "POST /rest/user/login",
+    "file": "server.ts",
+    "lines": [632, 633],
+    "highlight": [633],
+    "annotations": {
+      "633": "Sin rate limit ni middleware de autenticación: cualquiera puede llamar a este endpoint sin límite de intentos."
+    },
+    "children": [
+      {
+        "id": "handler",
+        "title": "Consulta el usuario",
+        "file": "routes/login.ts",
+        "symbol": "login",
+        "lines": [32, 55],
+        "highlight": [34],
+        "annotations": {
+          "34": "VULNERABLE: req.body.email se interpola en el SQL sin parámetros. Un email «' OR 1=1--» comenta el resto de la condición (contraseña incluida) y devuelve el primer usuario de la tabla. La versión segura usa replacements: { email, password }."
+        },
+        "io": {
+          "in": "{ email, password }",
+          "out": "fila de Users | null"
+        },
+        "summary": "Una sola consulta SQL en crudo con Sequelize busca email + hash de contraseña.",
+        "children": [
+          {
+            "id": "hash",
+            "title": "Hash de la contraseña",
+            "file": "lib/insecurity.ts",
+            "symbol": "hash",
+            "lines": [41, 41],
+            "highlight": [41],
+            "annotations": {
+              "41": "MD5 sin sal: rápido de romper por fuerza bruta o tablas precalculadas. Lo adecuado sería bcrypt/argon2 con sal."
+            },
+            "anchor": "export const hash = (data: string) => crypto.createHash('md5').update(data).digest('hex')"
+          },
+          {
+            "branch": "usuario con 2FA activado",
+            "kind": "branch",
+            "title": "Pide el segundo factor",
+            "file": "routes/login.ts",
+            "symbol": "login",
+            "lines": [37, 46],
+            "highlight": [37, [41, 44]],
+            "summary": "Devuelve 401 con un token temporal que solo sirve para /rest/2fa/verify.",
+            "children": [
+              {
+                "ref": "sign",
+                "title": "Token temporal firmado con la misma clave"
+              }
+            ],
+            "anchor": "if (user.data?.id && user.data.totpSecret !== '') {"
+          },
+          {
+            "branch": "usuario encontrado",
+            "id": "after",
+            "title": "Abre sesión",
+            "file": "routes/login.ts",
+            "symbol": "afterLogin",
+            "lines": [19, 30],
+            "highlight": [21, 24, 25, 26],
+            "io": {
+              "in": "usuario",
+              "out": "{ token, bid, umail }"
+            },
+            "summary": "Crea o recupera la cesta, firma el JWT y registra la sesión.",
+            "children": [
+              {
+                "id": "sign",
+                "title": "Firma el JWT (RS256, 6 h)",
+                "file": "lib/insecurity.ts",
+                "symbol": "authorize",
+                "lines": [52, 55],
+                "highlight": [54],
+                "annotations": {
+                  "54": "El payload es el usuario completo (incluye el hash de la contraseña): cualquiera puede decodificarlo en jwt.io."
+                },
+                "children": [
+                  {
+                    "id": "key",
+                    "kind": "error",
+                    "title": "Clave privada en el código fuente",
+                    "file": "lib/insecurity.ts",
+                    "symbol": "privateKey",
+                    "lines": [20, 21],
+                    "highlight": [21],
+                    "annotations": {
+                      "21": "Clave RSA privada hardcodeada en el repositorio: permite forjar tokens de cualquier usuario. code-flow la ha redactado al generar este visor."
+                    },
+                    "anchor": "export const publicKey = fs ? fs.readFileSync('encryptionkeys/jwt.pub', 'utf8') : 'placeholder-public-key'"
+                  }
+                ],
+                "anchor": "export const isAuthorized = () => expressJwt(({ secret: publicKey }) as any)"
+              },
+              {
+                "id": "sessions",
+                "kind": "db",
+                "title": "Sesión en memoria",
+                "file": "lib/insecurity.ts",
+                "symbol": "authenticatedUsers",
+                "lines": [70, 79],
+                "highlight": [[73, 76]],
+                "annotations": {
+                  "73": "Mapa token → usuario en memoria del proceso: se pierde al reiniciar y no se comparte entre instancias."
+                },
+                "anchor": "export const authenticatedUsers: IAuthenticatedUsers = {"
+              }
+            ],
+            "anchor": "function afterLogin (user: User, res: Response, next: NextFunction) {"
+          },
+          {
+            "branch": "sin coincidencias",
+            "kind": "error",
+            "title": "401 Invalid email or password",
+            "file": "routes/login.ts",
+            "symbol": "login",
+            "lines": [47, 51],
+            "highlight": [50],
+            "anchor": "} else if (user.data?.id) {"
+          }
+        ],
+        "anchor": "return (req: Request, res: Response, next: NextFunction) => {"
+      }
+    ],
+    "anchor": "/* Custom Restful API */"
+  }
+}

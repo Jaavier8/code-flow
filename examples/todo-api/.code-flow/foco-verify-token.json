@@ -1,0 +1,90 @@
+{
+  "title": "Foco: verifyToken",
+  "question": "¿Desde dónde se llega a verifyToken y qué pasa después?",
+  "root": "..",
+  "summary": "verifyToken solo se llama desde el middleware requireAuth, que protege las dos rutas de tareas. Después verifica la firma del JWT y devuelve el usuario; si falla, requireAuth responde 401.",
+  "focus": {
+    "id": "verify",
+    "kind": "call",
+    "title": "verifyToken",
+    "file": "src/auth/tokens.js",
+    "symbol": "verifyToken",
+    "lines": [6, 9],
+    "highlight": [7, 8],
+    "io": {
+      "in": "token JWT (string)",
+      "out": "{ id, role }"
+    },
+    "summary": "Verifica la firma del JWT y lo traduce al usuario de la petición.",
+    "children": [
+      {
+        "id": "jwt",
+        "kind": "external",
+        "title": "jwt.verify (jsonwebtoken)",
+        "summary": "Librería externa: comprueba firma y caducidad; lanza si no son válidas."
+      },
+      {
+        "branch": "firma o caducidad inválida",
+        "kind": "error",
+        "title": "401 Token no válido",
+        "file": "src/middleware/auth.js",
+        "symbol": "requireAuth",
+        "lines": [8, 13],
+        "highlight": [12],
+        "summary": "La excepción la captura requireAuth, no verifyToken.",
+        "anchor": "try {"
+      },
+      {
+        "branch": "ok",
+        "title": "Usuario en req.user",
+        "file": "src/middleware/auth.js",
+        "symbol": "requireAuth",
+        "lines": [8, 10],
+        "highlight": [9, 10],
+        "summary": "Los handlers siguientes leen req.user.",
+        "anchor": "try {"
+      }
+    ],
+    "anchor": "export async function verifyToken(token) {"
+  },
+  "callers": [
+    {
+      "id": "requireAuth",
+      "kind": "framework",
+      "title": "requireAuth (middleware)",
+      "file": "src/middleware/auth.js",
+      "symbol": "requireAuth",
+      "lines": [3, 14],
+      "highlight": [9],
+      "annotations": {
+        "9": "Única llamada a verifyToken en todo el código."
+      },
+      "summary": "Middleware de Express que exige un token Bearer.",
+      "children": [
+        {
+          "id": "postTasks",
+          "kind": "entry",
+          "title": "POST /tasks",
+          "file": "src/server.js",
+          "symbol": "app.post",
+          "lines": [12, 12],
+          "highlight": [12],
+          "summary": "Crear tarea.",
+          "anchor": "app.post('/tasks', requireAuth, validate(createTaskSchema), tasks.create);"
+        },
+        {
+          "id": "getTasks",
+          "kind": "entry",
+          "title": "GET /tasks",
+          "file": "src/server.js",
+          "symbol": "app.get",
+          "lines": [13, 13],
+          "highlight": [13],
+          "summary": "Listar tareas.",
+          "anchor": "app.get('/tasks', requireAuth, tasks.list);"
+        }
+      ],
+      "anchor": "export async function requireAuth(req, _res, next) {"
+    }
+  ]
+}

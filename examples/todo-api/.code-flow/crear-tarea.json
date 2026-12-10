@@ -1,0 +1,214 @@
+{
+  "title": "Crear una tarea (POST /tasks)",
+  "question": "¿Qué pasa desde que llega POST /tasks hasta que se guarda la tarea?",
+  "root": "..",
+  "summary": "La petición pasa por el middleware de autenticación y la validación Zod, el controlador delega en el servicio, que comprueba la propiedad de la lista y el límite de tareas abiertas antes de insertar. Tras guardar se emite task.created, que notifica por webhook sin bloquear la respuesta.",
+  "entry": {
+    "id": "route",
+    "kind": "entry",
+    "title": "POST /tasks",
+    "file": "src/server.js",
+    "symbol": "app.post",
+    "lines": [7, 18],
+    "highlight": [12],
+    "annotations": {
+      "12": "Express ejecuta los handlers en este orden: requireAuth → validate → create. Cualquiera puede cortar la cadena llamando a next(err)."
+    },
+    "summary": "Registro de la ruta con su cadena de middlewares.",
+    "children": [
+      {
+        "id": "auth",
+        "kind": "framework",
+        "title": "Autenticación",
+        "file": "src/middleware/auth.js",
+        "symbol": "requireAuth",
+        "lines": [3, 14],
+        "highlight": [[5,7], 9],
+        "io": {
+          "in": "Authorization: Bearer <jwt>",
+          "out": "req.user = { id, role }"
+        },
+        "summary": "Exige un token Bearer válido y deja el usuario en req.user.",
+        "children": [
+          {
+            "id": "verify",
+            "title": "Verifica el JWT",
+            "file": "src/auth/tokens.js",
+            "symbol": "verifyToken",
+            "lines": [3, 9],
+            "highlight": [7],
+            "annotations": {
+              "4": "El valor literal se muestra redactado: code-flow oculta lo que parece un secreto."
+            },
+            "summary": "Firma comprobada con JWT_SECRET (o un valor de desarrollo).",
+            "anchor": "// Ejemplo de secreto que code-flow oculta al generar el visor."
+          },
+          {
+            "branch": "sin token o token inválido",
+            "kind": "error",
+            "title": "401",
+            "file": "src/middleware/auth.js",
+            "symbol": "requireAuth",
+            "lines": [5, 13],
+            "highlight": [6, 12],
+            "summary": "El error llega al manejador global de server.js, que responde con su status.",
+            "anchor": "if (!header.startsWith('Bearer ')) {"
+          }
+        ],
+        "anchor": "export async function requireAuth(req, _res, next) {"
+      },
+      {
+        "id": "validate",
+        "kind": "framework",
+        "title": "Valida el body",
+        "file": "src/middleware/validate.js",
+        "symbol": "validate",
+        "lines": [1, 11],
+        "highlight": [3, [4,7], 8],
+        "io": {
+          "in": "req.body sin validar",
+          "out": "req.body = { title, dueDate?, listId }"
+        },
+        "summary": "Aplica createTaskSchema y sustituye el body por la versión limpia.",
+        "children": [
+          {
+            "id": "schema",
+            "kind": "framework",
+            "title": "Esquema de la tarea",
+            "file": "src/schemas.js",
+            "symbol": "createTaskSchema",
+            "lines": [3, 7],
+            "highlight": [4, 6],
+            "summary": "Título obligatorio (1–120), fecha opcional, lista por UUID.",
+            "anchor": "export const createTaskSchema = z.object({"
+          },
+          {
+            "branch": "body inválido",
+            "kind": "error",
+            "title": "400 con los mensajes de Zod",
+            "file": "src/middleware/validate.js",
+            "symbol": "validate",
+            "lines": [4, 7],
+            "highlight": [6],
+            "anchor": "if (!result.success) {"
+          }
+        ],
+        "anchor": "export function validate(schema) {"
+      },
+      {
+        "id": "ctrl",
+        "title": "Controlador create",
+        "file": "src/tasks/tasks.controller.js",
+        "symbol": "create",
+        "lines": [3, 10],
+        "highlight": [5, 6],
+        "io": {
+          "in": "req.user, req.body",
+          "out": "201 + tarea"
+        },
+        "summary": "Delega en el servicio y responde 201; los errores van a next().",
+        "children": [
+          {
+            "id": "svc",
+            "title": "Crea la tarea",
+            "file": "src/tasks/tasks.service.js",
+            "symbol": "createTask",
+            "lines": [6, 26],
+            "highlight": [7, 8, 12, 13, 17, 24],
+            "annotations": {
+              "8": "Si la lista no existe o es de otro usuario se responde 404 (no 403) para no revelar que existe.",
+              "24": "Se emite después de insertar; el listener es asíncrono y no retrasa la respuesta."
+            },
+            "summary": "Reglas de negocio: la lista debe ser del usuario y no puede superar 100 tareas abiertas.",
+            "children": [
+              {
+                "id": "findList",
+                "kind": "db",
+                "title": "Busca la lista",
+                "file": "src/tasks/tasks.repository.js",
+                "symbol": "findList",
+                "lines": [3, 5],
+                "highlight": [4],
+                "children": [
+                  {
+                    "branch": "no existe o es de otro",
+                    "kind": "error",
+                    "title": "404 Lista no encontrada",
+                    "file": "src/tasks/tasks.service.js",
+                    "symbol": "createTask",
+                    "lines": [8, 10],
+                    "highlight": [9],
+                    "anchor": "if (!list || list.ownerId !== user.id) {"
+                  }
+                ],
+                "anchor": "export function findList(id) {"
+              },
+              {
+                "id": "count",
+                "kind": "db",
+                "title": "Cuenta tareas abiertas",
+                "file": "src/tasks/tasks.repository.js",
+                "symbol": "countOpenTasks",
+                "lines": [7, 11],
+                "highlight": [9],
+                "children": [
+                  {
+                    "branch": "≥ 100 abiertas",
+                    "kind": "error",
+                    "title": "409 Demasiadas tareas",
+                    "file": "src/tasks/tasks.service.js",
+                    "symbol": "createTask",
+                    "lines": [12, 15],
+                    "highlight": [14],
+                    "anchor": "const open = await repo.countOpenTasks(user.id);"
+                  }
+                ],
+                "anchor": "export function countOpenTasks(ownerId) {"
+              },
+              {
+                "id": "insert",
+                "kind": "db",
+                "title": "Inserta la tarea",
+                "file": "src/tasks/tasks.repository.js",
+                "symbol": "insertTask",
+                "lines": [13, 21],
+                "highlight": [[16,18]],
+                "io": {
+                  "in": "{ title, dueDate, listId, ownerId }",
+                  "out": "fila insertada (RETURNING *)"
+                },
+                "anchor": "export function insertTask(task) {"
+              },
+              {
+                "id": "emit",
+                "kind": "async",
+                "title": "Evento task.created",
+                "file": "src/events.js",
+                "symbol": "events.on",
+                "lines": [6, 9],
+                "highlight": [8],
+                "summary": "El listener notifica sin bloquear; un fallo solo se registra en consola.",
+                "children": [
+                  {
+                    "id": "webhook",
+                    "kind": "external",
+                    "title": "Webhook externo",
+                    "file": "src/notifications.js",
+                    "symbol": "notifyTaskCreated",
+                    "lines": [1, 7],
+                    "highlight": [2],
+                    "anchor": "export async function notifyTaskCreated({ taskId, ownerId }) {"
+                  }
+                ],
+                "anchor": "events.on('task.created', (payload) => {"
+              }
+            ],
+            "anchor": "export async function createTask(user, input) {"
+          }
+        ],
+        "anchor": "export async function create(req, res, next) {"
+      }
+    ],
+    "anchor": "const app = express();"
+  }
+}

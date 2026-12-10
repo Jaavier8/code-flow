@@ -1,0 +1,16 @@
+{
+  "name": "code-flow",
+  "owner": {
+    "name": "Jaavier8"
+  },
+  "metadata": {
+    "description": "Skill de Claude Code que explica el flujo de tu código con un árbol interactivo y el código exacto de cada paso."
+  },
+  "plugins": [
+    {
+      "name": "code-flow",
+      "source": "./",
+      "description": "Visor interactivo de flujos de código: árbol de pasos con bifurcaciones y el código real resaltado al lado."
+    }
+  ]
+}

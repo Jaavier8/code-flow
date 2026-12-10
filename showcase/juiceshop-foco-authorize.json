@@ -1,0 +1,215 @@
+{
+  "title": "OWASP Juice Shop · Foco: ¿quién puede emitir tokens de sesión?",
+  "question": "¿Desde qué endpoints se llega a security.authorize() y qué hace después?",
+  "root": "../.demos/juice-shop",
+  "summary": "authorize() firma un JWT con la clave privada del servidor: es la puerta de cualquier sesión. Se llega desde 7 sitios en 6 endpoints: login con contraseña (y su token temporal de 2FA), verificación y estado de 2FA, login con passkey, alta en Deluxe y cambio de nombre de usuario. Revisarlos juntos es una auditoría de autenticación en un solo árbol; dos de ellos tienen vulnerabilidades intencionadas.",
+  "focus": {
+    "id": "authorize",
+    "title": "security.authorize()",
+    "file": "lib/insecurity.ts",
+    "symbol": "authorize",
+    "lines": [52, 55],
+    "highlight": [54],
+    "io": {
+      "in": "objeto usuario (o payload temporal)",
+      "out": "JWT RS256 válido 6 h"
+    },
+    "summary": "Firma lo que reciba como payload, sin filtrar campos.",
+    "children": [
+      {
+        "id": "key",
+        "kind": "error",
+        "title": "Usa la clave privada hardcodeada",
+        "file": "lib/insecurity.ts",
+        "symbol": "privateKey",
+        "lines": [20, 21],
+        "highlight": [21],
+        "annotations": {
+          "21": "Clave RSA privada en el repositorio (redactada por code-flow). Con ella se pueden forjar tokens sin pasar por ninguno de los caminos de arriba."
+        },
+        "anchor": "export const publicKey = fs ? fs.readFileSync('encryptionkeys/jwt.pub', 'utf8') : 'placeholder-public-key'"
+      },
+      {
+        "id": "jwt",
+        "kind": "external",
+        "title": "jsonwebtoken.sign",
+        "summary": "Librería externa."
+      }
+    ],
+    "anchor": "export const isAuthorized = () => expressJwt(({ secret: publicKey }) as any)"
+  },
+  "callers": [
+    {
+      "id": "afterLogin",
+      "title": "Sesión tras login con contraseña",
+      "file": "routes/login.ts",
+      "symbol": "afterLogin",
+      "lines": [19, 30],
+      "highlight": [24],
+      "children": [
+        {
+          "id": "login",
+          "title": "Handler de login",
+          "file": "routes/login.ts",
+          "symbol": "login",
+          "lines": [32, 55],
+          "highlight": [34, 48],
+          "annotations": {
+            "34": "Inyección SQL en el email: se llega aquí autenticado como otro usuario sin conocer su contraseña."
+          },
+          "children": [
+            {
+              "id": "postLogin",
+              "kind": "entry",
+              "title": "POST /rest/user/login",
+              "file": "server.ts",
+              "lines": [633, 633],
+              "highlight": [633],
+              "anchor": "app.post('/rest/user/login', login())"
+            }
+          ],
+          "anchor": "return (req: Request, res: Response, next: NextFunction) => {"
+        }
+      ],
+      "anchor": "function afterLogin (user: User, res: Response, next: NextFunction) {"
+    },
+    {
+      "id": "totpTmp",
+      "title": "Token temporal de 2FA",
+      "file": "routes/login.ts",
+      "symbol": "login",
+      "lines": [37, 46],
+      "highlight": [[41, 44]],
+      "children": [
+        {
+          "ref": "login",
+          "title": "Handler de login"
+        }
+      ],
+      "anchor": "if (user.data?.id && user.data.totpSecret !== '') {"
+    },
+    {
+      "id": "verify2fa",
+      "title": "Verifica el código TOTP",
+      "file": "routes/2fa.ts",
+      "symbol": "verify",
+      "lines": [16, 51],
+      "highlight": [20, 22, 35, 42],
+      "annotations": {
+        "22": "Solo acepta el token temporal del login: evita usar un token de sesión normal como si fuera de 2FA."
+      },
+      "children": [
+        {
+          "id": "post2fa",
+          "kind": "entry",
+          "title": "POST /rest/2fa/verify",
+          "file": "server.ts",
+          "lines": [487, 491],
+          "highlight": [488, 489],
+          "annotations": {
+            "489": "Este sí tiene rate limit (100 intentos / 5 min) contra fuerza bruta del código."
+          },
+          "anchor": "/* Verify the 2FA Token */"
+        }
+      ],
+      "anchor": "export async function verify (req: Request, res: Response) {"
+    },
+    {
+      "id": "status2fa",
+      "title": "Token de alta de 2FA",
+      "file": "routes/2fa.ts",
+      "symbol": "status",
+      "lines": [58, 77],
+      "highlight": [60, [73, 76]],
+      "children": [
+        {
+          "id": "get2fa",
+          "kind": "entry",
+          "title": "GET /rest/2fa/status",
+          "file": "server.ts",
+          "lines": [493, 493],
+          "highlight": [493],
+          "anchor": "app.get('/rest/2fa/status', security.isAuthorized(), utils.asyncHandler(twoFactorAuth.status))"
+        }
+      ],
+      "anchor": "export async function status (req: Request, res: Response) {"
+    },
+    {
+      "id": "passkeySession",
+      "title": "Sesión tras login con passkey",
+      "file": "routes/passkey.ts",
+      "symbol": "issuePasskeySession",
+      "lines": [61, 69],
+      "highlight": [66],
+      "children": [
+        {
+          "id": "passkeyVerify",
+          "title": "Verifica la firma del passkey",
+          "file": "routes/passkey.ts",
+          "symbol": "loginVerify",
+          "lines": [180, 223],
+          "highlight": [[218, 222], 196],
+          "annotations": {
+            "222": "VULNERABLE: la sesión se emite aunque verification.verified sea false; el if de arriba solo decide si se actualiza el contador."
+          },
+          "children": [
+            {
+              "id": "postPasskey",
+              "kind": "entry",
+              "title": "POST /rest/passkey/login-verify",
+              "file": "server.ts",
+              "lines": [510, 510],
+              "highlight": [510],
+              "anchor": "app.post('/rest/passkey/login-verify', utils.asyncHandler(passkey.loginVerify))"
+            }
+          ],
+          "anchor": "export async function loginVerify (req: Request, res: Response) {"
+        }
+      ],
+      "anchor": "// A passkey sign-in mints the same JWT session a password login would, mirroring routes/login.ts."
+    },
+    {
+      "id": "deluxe",
+      "title": "Alta en Deluxe (token con nuevo rol)",
+      "file": "routes/deluxe.ts",
+      "symbol": "upgradeToDeluxe",
+      "lines": [42, 50],
+      "highlight": [43, 48],
+      "children": [
+        {
+          "id": "postDeluxe",
+          "kind": "entry",
+          "title": "POST /rest/deluxe-membership",
+          "file": "server.ts",
+          "lines": [667, 667],
+          "highlight": [667],
+          "anchor": "app.post('/rest/deluxe-membership', security.appendUserId(), utils.asyncHandler(upgradeToDeluxe()))"
+        }
+      ],
+      "anchor": "try {"
+    },
+    {
+      "id": "profile",
+      "title": "Cambio de nombre de usuario",
+      "file": "routes/updateUserProfile.ts",
+      "symbol": "updateUserProfile",
+      "lines": [15, 44],
+      "highlight": [17, 38, 40, 42],
+      "annotations": {
+        "17": "Se autentica solo con la cookie token: un formulario de otra web puede enviar esta petición (CSRF)."
+      },
+      "children": [
+        {
+          "id": "postProfile",
+          "kind": "entry",
+          "title": "POST /profile",
+          "file": "server.ts",
+          "lines": [705, 705],
+          "highlight": [705],
+          "anchor": "app.post('/profile', utils.asyncHandler(updateUserProfile()))"
+        }
+      ],
+      "anchor": "export function updateUserProfile () {"
+    }
+  ]
+}
